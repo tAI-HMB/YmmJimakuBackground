@@ -1,0 +1,45 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net11.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <!-- YMM4のインストール先。違う場所にある場合は dotnet build -p:YmmDir=... で指定 -->
+    <YmmDir Condition="'$(YmmDir)' == ''">C:\YukkuriMovieMaker4</YmmDir>
+    <EnableDynamicLoading>true</EnableDynamicLoading>
+    <Version>1.0.0</Version>
+    <RootNamespace>YmmJimakuBackground</RootNamespace>
+    <Authors>tAI-HMB</Authors>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="$(YmmDir)\YukkuriMovieMaker.Plugin.dll" Private="false" />
+    <Reference Include="$(YmmDir)\Vortice.Direct2D1.dll" Private="false" />
+    <Reference Include="$(YmmDir)\Vortice.DirectX.dll" Private="false" />
+    <Reference Include="$(YmmDir)\Vortice.Mathematics.dll" Private="false" />
+    <Reference Include="$(YmmDir)\SharpGen.Runtime.dll" Private="false" />
+    <Reference Include="$(YmmDir)\SharpGen.Runtime.COM.dll" Private="false" Condition="Exists('$(YmmDir)\SharpGen.Runtime.COM.dll')" />
+  </ItemGroup>
+
+  <!-- ビルド後、YMM4のプラグインフォルダへコピー -->
+  <Target Name="CopyToYmm" AfterTargets="Build" Condition="Exists('$(YmmDir)\user\plugin')">
+    <MakeDir Directories="$(YmmDir)\user\plugin\$(AssemblyName)" />
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(YmmDir)\user\plugin\$(AssemblyName)" Retries="0" ContinueOnError="true" />
+  </Target>
+
+  <!-- Releaseビルド時に配布用の .ymme（中身はzip）を作る -->
+  <Target Name="PackYmme" AfterTargets="Build" Condition="'$(Configuration)' == 'Release'">
+    <PropertyGroup>
+      <YmmeStaging>$(IntermediateOutputPath)ymme\</YmmeStaging>
+      <YmmeZip>$(IntermediateOutputPath)$(AssemblyName).zip</YmmeZip>
+      <YmmePath>$(MSBuildProjectDirectory)\dist\$(AssemblyName).ymme</YmmePath>
+    </PropertyGroup>
+    <RemoveDir Directories="$(YmmeStaging)" />
+    <Copy SourceFiles="$(TargetPath);Readme.txt" DestinationFolder="$(YmmeStaging)" />
+    <ZipDirectory SourceDirectory="$(YmmeStaging)" DestinationFile="$(YmmeZip)" Overwrite="true" />
+    <Copy SourceFiles="$(YmmeZip)" DestinationFiles="$(YmmePath)" />
+    <Message Importance="high" Text="ymme: $(YmmePath)" />
+  </Target>
+
+</Project>
